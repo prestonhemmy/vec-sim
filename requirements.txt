@@ -1,0 +1,26 @@
+# Core
+numpy>=1.21.0
+pandas>=1.3.0
+scipy>=1.7.0
+
+# NLP & Preprocessing
+spacy>=3.4.0
+
+# Classical ML
+scikit-learn>=1.0.0
+
+# Transformers & Embeddings
+torch>=1.10.0
+transformers>=4.20.0
+sentence-transformers>=2.2.0
+
+# Visualization (for notebooks)
+matplotlib>=3.5.0
+seaborn>=0.11.0
+
+# Development
+jupyter>=1.0.0
+tqdm>=4.60.0
+
+# After installing, download spaCy model:
+# python -m spacy download en_core_web_sm
