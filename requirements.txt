@@ -14,6 +14,9 @@ torch>=1.10.0
 transformers>=4.20.0
 sentence-transformers>=2.2.0
 
+# Similarity Search
+faiss-cpu>=1.7.4
+
 # Visualization (for notebooks)
 matplotlib>=3.5.0
 seaborn>=0.11.0
