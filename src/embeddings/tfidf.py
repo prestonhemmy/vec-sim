@@ -17,6 +17,7 @@ Limitations:
 """
 
 import numpy as np
+from scipy.sparse import csr_matrix
 from sklearn.feature_extraction.text import TfidfVectorizer
 from typing import List, Optional, Union
 
@@ -31,7 +32,7 @@ class TfidfEmbedder:
     Examples:
         >>> embedder = TfidfEmbedder()
         >>> embedder.fit(["hello world", "goodbye world"])
-        >>> vec = embedder.embed("hello there")
+        >>> vec = embedder.embed("hello there", sparse=True)
     """
 
     def __init__(self, max_feat: Optional[int] = None, ngram_range: tuple = (1, 1),
@@ -69,15 +70,18 @@ class TfidfEmbedder:
         self._is_fitted = True
         return self
 
-    def embed(self, text: str) -> np.ndarray:
+    def embed(self, text: str, sparse: bool = False) -> Union[np.ndarray, csr_matrix]:
         """
         Generate TF-IDF embedding for a single document.
 
         Args:
             text: Input text document
+            sparse: If true, return sparse matrix
 
         Returns:
-            1D numpy array (dense representation)
+            1D numpy array of shape (1, n_features) if sparse is False
+
+            Compressed row matrix otherwise
 
         Raises:
             RuntimeError: If vectorizer is not fitted
@@ -85,18 +89,25 @@ class TfidfEmbedder:
         if not self._is_fitted:
             raise RuntimeError("Vectorizer must be fitted before embedding")
 
-        sparse_vector = self.vectorizer.transform([text])
-        return sparse_vector.toarray().flatten()
+        sparse_matrix = self.vectorizer.transform([text])
 
-    def embed_batch(self, documents: List[str]) -> np.ndarray:
+        if sparse:
+            return sparse_matrix
+
+        return sparse_matrix.toarray().flatten()
+
+    def embed_batch(self, documents: List[str], sparse: bool = False) -> Union[np.ndarray, csr_matrix]:
         """
         Generate TF-IDF embedding for multiple documents.
 
         Args:
             documents: List of text documents
+            sparse: If true, return sparse matrix
 
         Returns:
-            2D numpy array of shape (n_documents, n_features)
+            2D numpy array of shape (n_documents, n_features) if sparse is False
+
+            Compressed row matrix otherwise
 
         Raises:
             RuntimeError: If vectorizer is not fitted
@@ -105,20 +116,32 @@ class TfidfEmbedder:
             raise RuntimeError("Vectorizer must be fitted before embedding")
 
         sparse_matrix = self.vectorizer.transform(documents)
+
+        if sparse:
+            return sparse_matrix
+
         return sparse_matrix.toarray()
 
-    def fit_embed(self, documents: List[str]) -> np.ndarray:
+    def fit_embed(self, documents: List[str], sparse: bool = False) -> Union[np.ndarray, csr_matrix]:
         """
         Fit vectorizer and return embeddings in one step.
 
         Args:
             documents: List of text documents
+            sparse: If true, return sparse matrix
 
         Returns:
-            2D numpy array of shape (n_documents, n_features)
+            2D numpy array of shape (n_documents, n_features) if sparse is False
+
+            Compressed row matrix otherwise
+
         """
         self._is_fitted = True
         sparse_matrix = self.vectorizer.fit_transform(documents)
+
+        if sparse:
+            return sparse_matrix
+
         return sparse_matrix.toarray()
 
     @property
