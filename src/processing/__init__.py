@@ -1,8 +1,8 @@
 """
-Processing Utility Module
+Batch Processing Utility Module
 
-This module handles document partitioning and parallelism for batch embeddings
-using Dask.
+This module provides dask-accelerated parallel processing for
+embedding large document collections across multiple workers.
 """
 
 from .batch_embed import batch_embed

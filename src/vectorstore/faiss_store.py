@@ -1,3 +1,30 @@
+"""
+FAISS Vector Store
+
+Wraps Facebook AI Similarity Search (FAISS) to provide a persistent
+vector index with metadata tracking. Supports exact L2 search via
+IndexFlatL2 and approximate nearest neighbor search via IndexIVFFlat
+with configurable Voronoi cell partitioning.
+
+Index Types:
+- flat: Exact L2 search, no training required
+- ivf: Approximate search over Voronoi cells, requires training
+
+Persistence:
+- Index serialized via faiss.write_index
+- Metadata stored as a JSON file
+
+Advantages:
+- Sublinear query time with IVF indexing
+- Disk persistence for embed-once, query-many workflows
+- C++ backend substantially faster than Python-level search
+
+Limitations:
+- All vectors must share the same dimensionality
+- IVF requires a training step with sufficient data
+- Vectors must be float32
+"""
+
 import faiss
 import numpy as np
 import json
@@ -7,7 +34,19 @@ from typing import Optional
 
 
 class FaissStore:
-    """FAISS-backed vector store with metadata persistence"""
+    """
+    FAISS-backed vector store with metadata persistence.
+
+    Manages a FAISS index alongside a parallel metadata list,
+    providing add, search, save, and load operations.
+
+    Example:
+        >>> store = FaissStore(dimension=384)
+        >>> store.add(embeddings, [{"text": "doc1", "source": "a.txt"}])
+        >>> results = store.search(query_vec, k=3)
+        >>> results[0]["document"]["text"]
+        'doc1'
+    """
 
     def __init__(self, dimension: int, index_type: str = "flat"):
         self.dimension = dimension

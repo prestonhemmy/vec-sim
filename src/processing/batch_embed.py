@@ -1,3 +1,26 @@
+"""
+Dask Batch Embedding
+
+Parallelizes embedding computation over document batches using dask.
+Partitions a document list into configurable batch sizes and distributes
+embedding calls across a thread pool, leveraging GIL release in
+C++/PyTorch-backed embedding models.
+
+Threading is preferred over multiprocessing here because embedding
+libraries (PyTorch, sklearn) release the GIL during computation,
+allowing true thread-level parallelism without the serialization
+overhead of separate processes.
+
+Advantages:
+- Near-linear speedup for I/O and GIL-releasing workloads
+- Minimal memory overhead compared to multiprocessing
+- Single-function interface compatible with any embedding method
+
+Limitations:
+- Thread-based parallelism assumes GIL-releasing embed functions
+- No built-in batched GPU scheduling
+"""
+
 import dask.bag as db
 import numpy as np
 

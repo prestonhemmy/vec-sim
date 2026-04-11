@@ -1,8 +1,9 @@
 """
-FAISS-Backed Vector Store Module
+Vector Store Module
 
-This module provides a vector store layer with FAISS (Facebook AI Similarity
-Search) including a vector index that can be persisted to disk.
+This module provides vector indexing and retrieval backed by FAISS,
+supporting both exact (flat) and approximate (IVF) nearest neighbor
+search with metadata persistence.
 """
 
 from .faiss_store import FaissStore
