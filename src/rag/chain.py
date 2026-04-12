@@ -7,7 +7,7 @@ retriever adapter that implements LangChain's BaseRetriever protocol
 and a chain builder that wires retrieval, prompt formatting, and
 LLM generation into a single invocable pipeline.
 
-Default LLM: ChatAnthropic (claude-sonnet) via ANTHROPIC_API_KEY
+Default LLM: ChatGoogleGenerativeAI (gemini-2.5-falsh) via GOOGLE_API_KEY
 Accepts any LangChain-compatible LLM via the BaseLanguageModel interface.
 
 Pipeline:
@@ -77,8 +77,8 @@ def build_rag_chain(
     """
     Construct a retrieval QA chain.
 
-    If no LLM is provided, defaults to ChatAnthropic with claude-sonnet
-    via ANTHROPIC_API_KEY env var.
+    If no LLM is provided, defaults to ChatGoogleGenerativeAI with
+    gemini-2.5-flash via GOOGLE_API_KEY env var.
 
     Args:
         retriever: retriever instance
@@ -90,8 +90,8 @@ def build_rag_chain(
         answer string
     """
     if llm is None:
-        from langchain_anthropic import ChatAnthropic
-        llm = ChatAnthropic(model="claude-sonnet-4-6")
+        from langchain_google_genai import ChatGoogleGenerativeAI
+        llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash")
 
     if prompt is None:
         prompt = PromptTemplate.from_template(

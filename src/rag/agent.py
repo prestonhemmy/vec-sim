@@ -45,8 +45,8 @@ class ConversationalRAGAgent:
 
     def __init__(self, retriever, llm: Optional[BaseLanguageModel] = None, max_history: Optional[int] = None):
         if llm is None:
-            from langchain_anthropic import ChatAnthropic
-            llm = ChatAnthropic(model="claude-sonnet-4-6")
+            from langchain_google_genai import ChatGoogleGenerativeAI
+            llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash")
 
         self.retriever = retriever
         self.llm = llm
