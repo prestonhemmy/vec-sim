@@ -6,7 +6,7 @@ This script demonstrates how to build a simple semantic search system
 using TextSim's embedding and similarity modules.
 
 Usage:
-    python document_search.py
+    python examples/document_search.py
 
 This example:
 1. Creates a small document corpus
@@ -18,9 +18,10 @@ This example:
 import sys
 import time
 from typing import List, Tuple
+from pathlib import Path
 
 # Add parent directory to path for imports
-sys.path.insert(0, '..')
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.similarity import top_k_similar
 from src.embeddings import TfidfEmbedder, SBertEmbedder
@@ -136,25 +137,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

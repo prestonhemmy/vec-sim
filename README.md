@@ -1,18 +1,23 @@
 # VecSim
 
-A modular Python toolkit for text similarity computation and benchmarking. Compare classical and neural approaches to semantic similarity with a clean, extensible API.
+A modular Python toolkit that extends text similarity computation into a full retrieval-augmented generation (RAG) 
+pipeline. Compare classical and neural approaches to semantic similarity, index documents with FAISS, and query them 
+through an LLM-backed conversational agent.
 
 
-## Features
+## Highlights
 
-- **Similarity Metrics**: Jaccard and cosine similarity
-- **Embedding Methods**: TF-IDF, BERT, Sentence-BERT
-- **Text Preprocessing**: Tokenization, lemmatization, stopword removal
-- **Benchmarking Tools**: Compare methods on accuracy and speed
-- **Clean API**: Consistent interfaces across all methods
+- **Similarity Metrics** — Jaccard and cosine similarity
+- **Embedding Methods** — TF-IDF (with scipy sparse support), BERT, Sentence-BERT
+- **Vector Store** — FAISS-backed indexing with flat (exact) and IVF (approximate) search
+- **RAG Pipeline** — LangChain retrieval chain with conversational agent via LangGraph
+- **Batch Processing** — Dask-parallelized embedding for large corpora
+- **Benchmarking** — Compare methods on accuracy and throughput
 
 
 ## Quick Start
+
+### Similarity Search
 
 ```python
 from vecsim import cosine_similarity, SBertEmbedder
@@ -24,8 +29,28 @@ embedder = SBertEmbedder()
 vec1 = embedder.embed("Machine learning is fascinating")
 vec2 = embedder.embed("NLP and deep learning are interesting")
 
-similarity = cosine_similarity(vec1, vec2)
-print(f"Similarity: {similarity:.3f}")  # ~0.57
+print(cosine_similarity(vec1, vec2))  # ~0.57
+```
+
+### RAG Pipeline
+
+```python
+from vecsim import SBertEmbedder, FaissStore, VecSimRetriever, build_rag_chain, batch_embed
+
+sbert = SBertEmbedder()
+documents = [
+    {"text": "FAISS enables fast vector similarity search", "source": "docs"},
+    {"text": "RAG grounds LLM responses in retrieved context", "source": "docs"},
+]
+
+# Embed and index
+embeddings = batch_embed([d["text"] for d in documents], sbert.embed)
+store = FaissStore(dimension=384)
+store.add(embeddings, documents)
+
+# Build and invoke RAG chain
+chain = build_rag_chain(VecSimRetriever(store=store, embed_fn=sbert.embed))
+print(chain.invoke("How does RAG work?"))
 ```
 
 
@@ -47,6 +72,8 @@ pip install -r requirements.txt
 python -m spacy download en_core_web_sm
 ```
 
+For RAG features, create a `.env` file with your LLM API key (see `.env.example`).
+
 
 ## Architecture
 
@@ -54,124 +81,93 @@ python -m spacy download en_core_web_sm
 vecsim/
 ├── src/
 │   ├── similarity/          # Distance & similarity metrics
-│   │   ├── jaccard.py       # Set-based similarity
-│   │   └── cosine.py        # Vector-based similarity
+│   │   ├── jaccard.py
+│   │   └── cosine.py
 │   ├── embeddings/          # Text vectorization
-│   │   ├── tfidf.py         # Classical sparse embeddings
+│   │   ├── tfidf.py         # TF-IDF with scipy sparse support
 │   │   ├── bert.py          # BERT contextual embeddings
 │   │   └── sbert.py         # Sentence-BERT embeddings
-│   └── preprocessing/       # Text normalization
-│       ├── tokenizer.py     # Tokenization utilities
-│       └── lemmatizer.py    # Lemmatization & preprocessing
+│   ├── preprocessing/       # Text normalization
+│   │   ├── tokenizer.py
+│   │   └── lemmatizer.py
+│   ├── vectorstore/         # FAISS index management
+│   │   └── faiss_store.py
+│   ├── rag/                 # Retrieval-augmented generation
+│   │   ├── chain.py         # LangChain retrieval QA chain
+│   │   └── agent.py         # Conversational agent with LangGraph
+│   └── processing/          # Parallel batch operations
+│       └── batch_embed.py   # Dask-accelerated embedding
 ├── notebooks/
-│   └── similarity_comparison.ipynb
-└── examples/
-    └── document_search.py
+│   ├── similarity_comparison.ipynb
+│   └── rag_demo.ipynb       # Interactive RAG walkthrough
+├── examples/
+│   ├── document_search.py
+│   └── rag_search.py        # RAG CLI with interactive mode
+├── .env.example
+├── requirements.txt
+└── README.md
 ```
 
 
-## Usage Examples
+## Usage
 
-### Similarity Metrics
-
-```python
-from vecsim.similarity import jaccard_similarity, cosine_similarity
-
-# Jaccard (set-based)
-tokens1 = ["hello", "world", "test"]
-tokens2 = ["hello", "there", "test"]
-jaccard_similarity(tokens1, tokens2)  # 0.5
-
-# Cosine (vector-based)
-import numpy as np
-vec1 = np.array([1, 2, 3])
-vec2 = np.array([1, 2, 4])
-cosine_similarity(vec1, vec2)  # ~0.99
-```
-
-### Text Embeddings
+### Embedding Methods
 
 ```python
 from vecsim.embeddings import TfidfEmbedder, SBertEmbedder
 
-# TF-IDF (requires fitting on corpus)
+# TF-IDF (sparse or dense output)
 tfidf = TfidfEmbedder()
-corpus = ["document one", "document two", "document three"]
-vectors = tfidf.fit_embed(corpus)
-
-# Query embedding
-query_vec = tfidf.embed("new document")
+tfidf.fit(["document one", "document two", "document three"])
+sparse_vec = tfidf.embed("new document", sparse=True)   # scipy csr_matrix
+dense_vec = tfidf.embed("new document")                 # numpy array
 
 # SBERT (pre-trained, ready to use)
 sbert = SBertEmbedder()
 embedding = sbert.embed("Any text here")  # Shape: (384,)
-
-# Batch processing
-embeddings = sbert.embed_batch(["text 1", "text 2", "text 3"])
 ```
 
-### Preprocessing Pipeline
+### Vector Store
 
 ```python
-from vecsim.preprocessing import TextPreprocessor
+from vecsim import FaissStore, SBertEmbedder, batch_embed
 
-preprocessor = TextPreprocessor(
-    lowercase=True,
-    remove_punct=True,
-    remove_stop=True,
-    lemmatize=True
+sbert = SBertEmbedder()
+texts = ["Python is great for data science", "FAISS enables fast search"]
+docs = [{"text": t, "source": "example"} for t in texts]
+
+embeddings = batch_embed(texts, sbert.embed)
+store = FaissStore(dimension=384)
+store.add(embeddings, docs)
+
+results = store.search(sbert.embed("vector search"), k=2)
+# [{"document": {"text": "FAISS enables fast search", ...}, "score": 0.97, "index": 1}]
+
+store.save("./my_index")
+store = FaissStore.load("./my_index")
+```
+
+### Conversational Agent
+
+```python
+from vecsim import ConversationalRAGAgent, VecSimRetriever
+
+agent = ConversationalRAGAgent(
+    retriever=VecSimRetriever(store=store, embed_fn=sbert.embed),
+    max_history=5,
 )
 
-text = "The cats are running quickly!"
-tokens = preprocessor.process(text)  # ['cat', 'run', 'quickly']
-# or
-tokens = preprocessor(text)
-
-# For TF-IDF (needs string output)
-processed_string = preprocessor.process_to_string(text)  # "cat run quickly"
+agent.chat("How does FAISS speed up search?")
+agent.chat("What parameter controls its accuracy?")  # follows up with context
+agent.reset()
 ```
 
-### Document Search
+### CLI
 
-```python
-from vecsim.embeddings import SBertEmbedder
-from vecsim.similarity import top_k_similar
-
-# Build search index
-embedder = SBertEmbedder()
-documents = [
-    "Python is great for data science",
-    "JavaScript powers the web",
-    "Machine learning transforms industries",
-]
-doc_vectors = embedder.embed_batch(documents)
-
-# Search
-query = "What programming language for AI?"
-query_vec = embedder.embed(query)
-
-results = top_k_similar(query_vec, doc_vectors, k=2)
-for idx, score in results:
-    print(f"(Score: {score:.3f}) - \"{documents[idx]}\"") 
-        # (Score: 0.404) - "Python is great for data science"
-        # (Score: 0.201) - "Machine learning transforms industries"
+```bash
+python examples/rag_search.py "How does FAISS work?"
+python examples/rag_search.py --interactive
 ```
-
-
-## Method Comparison
-
-| Method | Dimensions | Speed | Semantic Understanding | Best For |
-|--------|------------|-------|----------------------|----------|
-| Jaccard | N/A | Fastest | None | Exact matching |
-| TF-IDF | Variable | Fast | Keyword-level | Large corpora, keyword search |
-| BERT | 768 | Slow | High | General NLP tasks |
-| SBERT | 384/768 | Medium | High | Similarity search, ranking |
-
-### When to Use What
-
-- **Jaccard**: Duplicate detection, exact overlap measurement
-- **TF-IDF**: When you have limited compute, large document collections, or need interpretable features
-- **SBERT**: Semantic search, document ranking, clustering by meaning
 
 
 ## Benchmarks
@@ -195,60 +191,14 @@ Typical results (sentence pairs):
 
 *Accuracy on paraphrase detection task
 
+### Method Selection Guide
 
-## API Reference
-
-### Similarity Module
-
-```python
-# Core functions
-jaccard_similarity(list1, list2) -> float
-jaccard_distance(list1, list2) -> float
-cosine_similarity(vec1, vec2) -> float
-cosine_distance(vec1, vec2) -> float
-
-# Search utilities
-find_most_similar_jaccard(query, corpus) -> (index, score)
-find_most_similar_cosine(query, corpus) -> (index, score)
-top_k_similar(query, corpus, k) -> [(index, score), ...]
-pairwise_cosine_similarity(vectors) -> matrix
-```
-
-### Embeddings Module
-
-```python
-# TF-IDF
-TfidfEmbedder(max_features=None, ngram_range=(1,1))
-    .fit(documents) -> self
-    .embed(text) -> ndarray
-    .embed_batch(documents) -> ndarray
-    .fit_embed(documents) -> ndarray
-
-# BERT
-BertEmbedder(model_name="bert-base-uncased")
-    .embed(text) -> ndarray  # Shape: (768,)
-    .embed_batch(texts) -> ndarray
-
-# SBERT
-SBertEmbedder(model_name="all-MiniLM-L6-v2")
-    .embed(text) -> ndarray  # Shape: (384,)
-    .embed_batch(texts) -> ndarray
-```
-
-### Preprocessing Module
-
-```python
-# Functions
-tokenize(text) -> List[Token]
-remove_punctuation(tokens) -> List[Token]
-remove_stopwords(tokens) -> List[Token]
-lemmatize_text(text) -> List[str]
-
-# Classes
-TextTokenizer(remove_punct=True, remove_stop=False, lowercase=True)
-TextLemmatizer(lowercase=True, remove_punct=True)
-TextPreprocessor(lowercase=True, remove_punct=True, remove_stop=False, lemmatize=True)
-```
+| Method | Speed | Semantic Understanding | Best For |
+|--------|-------|----------------------|----------|
+| Jaccard | Fastest | None | Duplicate detection, exact overlap |
+| TF-IDF | Fast | Keyword-level | Large corpora, keyword search |
+| BERT | Slow | High | General NLP tasks |
+| SBERT | Medium | High | Semantic search, document ranking |
 
 
 ## Author

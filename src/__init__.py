@@ -29,11 +29,17 @@ Quick Start:
 from . import similarity
 from . import embeddings
 from . import preprocessing
+from . import processing
+from . import vectorstore
+from . import rag
 
 # Promote most-used symbols
 from .similarity import cosine_similarity
 from .embeddings import SBertEmbedder, TfidfEmbedder
 from .preprocessing import TextPreprocessor
+from .processing import batch_embed
+from .vectorstore import FaissStore
+from .rag import VecSimRetriever, ConversationalRAGAgent, build_rag_chain
 
 # Metadata
 __version__ = "0.1.0"
@@ -44,10 +50,18 @@ __all__ = [
     "similarity",
     "embeddings",
     "preprocessing",
+    "processing",
+    "vectorstore",
+    "rag",
 
     # Convenience exports
     "cosine_similarity",
     "SBertEmbedder",
     "TfidfEmbedder",
     "TextPreprocessor",
+    "batch_embed",
+    "FaissStore",
+    "VecSimRetriever",
+    "ConversationalRAGAgent",
+    "build_rag_chain"
 ]
