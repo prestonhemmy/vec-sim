@@ -104,7 +104,7 @@ class FaissStore:
         Returns:
             list of dicts {"document": {...}, "score": float, "index": int}
         """
-        query_embedding = query_embedding.astype(np.float32).reshape(-1, 1) # if embeddings of shape (self.dimensions,)
+        query_embedding = query_embedding.astype(np.float32).reshape(1, -1) # if (self.dimensions,) then (1, self.dimensions,)
 
         # if nprobe provided and IVF index
         if nprobe is not None and hasattr(self.index, "nprobe"):
@@ -113,7 +113,7 @@ class FaissStore:
         distances, indices = self.index.search(query_embedding, k)
 
         results = []
-        for dist, idx in zip(distances, indices):
+        for dist, idx in zip(distances[0], indices[0]):
             if idx == -1: continue  # if fewer than k results exist
             results.append({
                 "document": self.metadata[idx],
