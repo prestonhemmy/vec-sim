@@ -7,8 +7,10 @@ answering with source-grounded retrieval.
 """
 
 from .chain import VecSimRetriever, build_rag_chain
+from .agent import ConversationalRAGAgent
 
 __all__ = [
     "VecSimRetriever",
-    "build_rag_chain"
+    "build_rag_chain",
+    "ConversationalRAGAgent",
 ]
