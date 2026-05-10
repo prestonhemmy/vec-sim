@@ -172,6 +172,14 @@ python examples/rag_search.py --interactive
 
 ## Benchmarks
 
+---
+
+<div align="center">
+    <img src="assets/separation_vs_throughput.png" width="600" alt="Semantic Separation vs Throughput">
+</div>
+
+---
+
 Run the comparison notebook to see performance on your hardware:
 
 ```bash
@@ -181,24 +189,32 @@ jupyter notebook similarity_comparison.ipynb
 
 Typical results (sentence pairs):
 
-| Method | Separation | Throughput (sent/s) |
-|--------|------------|---------------------|
-| SBERT (MPNet)  | 0.886 | 906 |
-| SBERT (MiniLM) | 0.866 | 2,312 |
-| TF-IDF | 0.407 | 133,730 |
-| BERT | 0.336 | 521 |
-| Jaccard | 0.241 | 334,158 |
+| Method         | Separation | Throughput (sent/s) |
+|----------------|------------|---------------------|
+| SBERT (MPNet)  | 0.886      | 906                 |
+| SBERT (MiniLM) | 0.866      | 2,312               |
+| TF-IDF         | 0.407      | 133,730             |
+| BERT           | 0.336      | 521                 |
+| Jaccard        | 0.241      | 334,158             |
+
+---
+
+<div align="center">
+    <img src="assets/category_separation.png" width="600" alt="Category Separation">
+</div>
+
+---
 
 *Accuracy on paraphrase detection task
 
 ### Method Selection Guide
 
-| Method | Speed | Semantic Understanding | Best For |
-|--------|-------|----------------------|----------|
-| Jaccard | Fastest | None | Duplicate detection, exact overlap |
-| TF-IDF | Fast | Keyword-level | Large corpora, keyword search |
-| BERT | Slow | High | General NLP tasks |
-| SBERT | Medium | High | Semantic search, document ranking |
+| Method  | Speed   | Semantic Understanding | Best For                           |
+|---------|---------|------------------------|------------------------------------|
+| Jaccard | Fastest | None                   | Duplicate detection, exact overlap |
+| TF-IDF  | Fast    | Keyword-level          | Large corpora, keyword search      |
+| BERT    | Slow    | High                   | General NLP tasks                  |
+| SBERT   | Medium  | High                   | Semantic search, document ranking  |
 
 
 ## Author
