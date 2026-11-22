@@ -137,7 +137,7 @@ class FaissStore:
         faiss.write_index(self.index, str(path / "index.faiss"))
         with open(path / "metadata.json", "w") as f:
             json.dump({
-                "index_type": self.index,
+                "index_type": self.index_type,
                 "metadata": self.metadata,
             }, f)
 
@@ -153,7 +153,7 @@ class FaissStore:
         """
         path = Path(directory)
 
-        index = faiss.read_index(str(path / "index.fiass"))
+        index = faiss.read_index(str(path / "index.faiss"))
         with open(path / "metadata.json", "r") as f:
             data = json.load(f)
 
