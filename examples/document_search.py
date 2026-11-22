@@ -42,46 +42,51 @@ DOCUMENTS = [
     "Transformers have revolutionized NLP with their attention mechanism architecture.",
 ]
 
+class TfidfSearcher:
+    def __init__(self):
+        self.preprocessor = TextPreprocessor(
+            lowercase=True,
+            remove_punct=True,
+            remove_stop=True,
+            lemmatize=True
+        )
+        self.docuemnts = None
+        self.processed_docs = None
+        self.embedder = TfidfEmbedder()
+        self.embedded_docs = None
 
-def search_tfif(query: str, documents: List[str],
-                top_k: int = 3) -> List[Tuple[int, float, str]]:
-    """Search using TF-IDF embeddings."""
+    def fit(self, documents: List[str]) -> None:
+        self.documents = documents
+        self.processed_docs = [
+            self.preprocessor.process_to_string(doc) for doc in documents
+        ]
+        self.embedded_docs = self.embedder.fit_embed(self.processed_docs)
 
-    # Preprocess for TF-IDF (expects tokens as strings)
-    preprocessor = TextPreprocessor(
-        lowercase=True,
-        remove_punct=True,
-        remove_stop=True,
-        lemmatize=True
-    )
+    def search(self, query: str, top_k: int = 3) -> List[Tuple[int, float, str]]:
+        processed = self.preprocessor.process_to_string(query)
+        embedded = self.embedder.embed(processed)
 
-    processed_docs = [preprocessor.process_to_string(doc) for doc in documents]
-    processed_query = preprocessor.process_to_string(query)
-
-    # Fit TF-IDF on corpus
-    embedder = TfidfEmbedder()
-    embedded_docs = embedder.fit_embed(processed_docs)
-    embedded_query = embedder.embed(processed_query)
-
-    # Find top-k most similar documents
-    res = top_k_similar(embedded_query, embedded_docs, k=top_k)
-
-    return [(i, score, documents[i]) for i, score in res]
+        # find top-k most similar documents
+        res = top_k_similar(embedded, self.embedded_docs, k=top_k)
+        return [(i, score, self.documents[i]) for i, score in res]
 
 
-def search_sbert(query: str, documents: List[str],
-                 top_k: int = 3) -> List[Tuple[int, float, str]]:
-    """Search using SBERT embeddings."""
-    embedder = SBertEmbedder(model_name="all-MiniLM-L6-v2")
+class SbertSearcher:
+    def __init__(self):
+        self.embedder = SBertEmbedder(model_name="all-MiniLM-L6-v2")
+        self.docuemnts = None
+        self.embedded_docs = None
 
-    # Embed all documents
-    embedded_docs = embedder.embed_batch(documents)
-    embedded_query = embedder.embed(query)
+    def fit(self, documents: List[str]) -> None:
+        self.documents = documents
+        self.embedded_docs = self.embedder.embed_batch(documents)
 
-    # Find top-k most similar documents
-    res = top_k_similar(embedded_query, embedded_docs, k=top_k)
+    def search(self, query: str, top_k: int = 3) -> List[Tuple[int, float, str]]:
+        embedded = self.embedder.embed(query)
 
-    return [(i, score, documents[i]) for i, score in res]
+        # find top-k most similar documents
+        res = top_k_similar(embedded, self.embedded_docs, k=top_k)
+        return [(i, score, self.documents[i]) for i, score in res]
 
 
 def print_results(results: List[Tuple[int, float, str]], method: str):
@@ -105,21 +110,26 @@ def main():
         "How do machines understand text?",
     ]
 
+    tfidf = TfidfSearcher()
+    tfidf.fit(DOCUMENTS)
+    sbert = SbertSearcher()
+    sbert.fit(DOCUMENTS)
+
     for query in queries:
         print(f"\n\nQuery: \"{query}\"\n")
 
         print("_" * 92)
 
         # TF-IDF search
-        start = time.time()
-        tfidf_res = search_tfif(query, DOCUMENTS)
-        tfidf_time = time.time() - start
+        start = time.perf_counter()
+        tfidf_res = tfidf.search(query)
+        tfidf_time = time.perf_counter() - start
         print_results(tfidf_res, f"TF-IDF ({tfidf_time:.3f} seconds)")
 
         # SBERT search
-        start = time.time()
-        sbert_res = search_sbert(query, DOCUMENTS)
-        sbert_time = time.time() - start
+        start = time.perf_counter()
+        sbert_res = sbert.search(query)
+        sbert_time = time.perf_counter() - start
         print_results(sbert_res, f"SBERT ({sbert_time:.3f} seconds)")
 
         # Compare rankings
@@ -137,3 +147,59 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# ---
+
+# preprocessor = None
+# processed_docs = None
+#
+# embedder_tfidf = None
+# embedded_docs_tfidf = None
+#
+# def search_tfidf(query: str, documents: List[str],
+#                 top_k: int = 3) -> List[Tuple[int, float, str]]:
+#     """Search using TF-IDF embeddings."""
+#
+#     # Preprocess for TF-IDF (expects tokens as strings)
+#     global preprocessor
+#     global processed_docs
+#     if preprocessor is None:
+#         preprocessor = TextPreprocessor(
+#             lowercase=True,
+#             remove_punct=True,
+#             remove_stop=True,
+#             lemmatize=True
+#         )
+#     if processed_docs is None:
+#         processed_docs = [preprocessor.process_to_string(doc) for doc in documents]
+#
+#     processed_query = preprocessor.process_to_string(query)
+#
+#     # Fit TF-IDF on corpus
+#     global embedder_tfidf
+#     global embedded_docs_tfidf
+#     if embedder_tfidf is None:
+#         embedder_tfidf = TfidfEmbedder()
+#     if embedded_docs_tfidf is None:
+#         embedder_tfidf.fit_embed(processed_docs)
+#
+#     embedded_query = embedder_tfidf.embed(processed_query)
+#
+#     # Find top-k most similar documents
+#     res = top_k_similar(embedded_query, embedded_docs_tfidf, k=top_k)
+#
+#     return [(i, score, documents[i]) for i, score in res]
+#
+# def search_sbert(query: str, documents: List[str],
+#                  top_k: int = 3) -> List[Tuple[int, float, str]]:
+#     """Search using SBERT embeddings."""
+#     embedder = SBertEmbedder(model_name="all-MiniLM-L6-v2")
+#
+#     # Embed all documents
+#     embedded_docs = embedder.embed_batch(documents)
+#     embedded_query = embedder.embed(query)
+#
+#     # Find top-k most similar documents
+#     res = top_k_similar(embedded_query, embedded_docs, k=top_k)
+#
+#     return [(i, score, documents[i]) for i, score in res]
