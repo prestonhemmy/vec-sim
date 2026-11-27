@@ -29,7 +29,7 @@ d2: len=6, tf(rank) = tf(index) = tf(search)
     K = k1 * (1 - b + b * |D| / avgdl), where k1=1.2, b=0.75, D ~ len of doc D in tokens.
     Consider the query terms Q=["search", "engine"].
       score(d) = ∑ score(d, q)
-          score(d, q) = IDF(q) * TF(q) / (TF(q) + K)
+          score(d, q) = IDF(q) * TF(q, d) / (TF(q, d) + K)
 d0: |D|=2 -> K = 0.75 -> score(d0, search) =
                              = idf(search) * tf(search) / ( tf(search) + K )
                                            = 0.076304
@@ -57,7 +57,7 @@ def index():
     return BM25Index(k1=1.2, b=0.75).fit(CORPUS)
 
 def test_fit_returns_self(index):
-    assert index.fit(CORPUS) is BM25Index
+    assert index.fit(CORPUS) is index
 
 def test_get_scores_before_fit_raises():
     with pytest.raises(RuntimeError):
@@ -67,12 +67,12 @@ def test_idf_values(index):
     vocab = index.vocabulary
     assert index.idf[vocab["search"]] == pytest.approx(math.log(8 / 7))  # df=3
     assert index.idf[vocab["engine"]] == pytest.approx(math.log(8 / 5))  # df=2
-    assert index.idf[vocab["index"]] == pytest.approx(math.log(8 / 3))  # df=1
+    assert index.idf[vocab["index"]] == pytest.approx(math.log(8 / 3))   # df=1
 
 def test_scores_match_hand_computed(index):
     scores = index.get_scores(["search", "engine"])
     assert scores.shape == (3,)
-    assert scores == pytest.approx([0.344877, 0.095380, 0.227749], rel=1e-6)
+    assert scores == pytest.approx([0.344877, 0.095380, 0.227749], abs=1e-6)
 
 def test_search_order(index):
     docs = index.search(["search", "engine"], k=3)
@@ -84,4 +84,4 @@ def test_b_zero_ignores_length():
 
 def test_saturation(index):
     scores = index.get_scores(["search"])
-    assert[0] < scores[1] < 3 * scores[0]
+    assert scores[0] < scores[1] < 3 * scores[0]
