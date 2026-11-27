@@ -1,4 +1,4 @@
-"""TODO: File docstring"""
+"""Tests for BM25Index: hand-computed values on a toy corpus and parity with bm25s."""
 
 import pytest
 import math

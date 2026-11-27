@@ -139,7 +139,7 @@ class BM25Index:
         weights = csr_array(
             (w, tf.indices, tf.indptr),
             shape=tf.shape                                          # shape: (n_docs, n_terms)
-        ).tocsc()                                                   # shape: (∑n_unique_terms for each doc in n_docs,)
+        ).tocsc()
 
         self._vocab = vocab
         self._n_docs = n_docs

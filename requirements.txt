@@ -18,11 +18,9 @@ sentence-transformers>=2.2.0
 faiss-cpu>=1.7.4
 
 # Performance & Parallelism
-scipy>=1.11.0
 dask>=2024.1.0
 
 # RAG & LLM Integration
-bm25s>=0.3.16
 langchain-core>=0.3.0
 langchain-google-genai>=2.0.0
 langgraph>=0.2.0
@@ -38,6 +36,23 @@ tqdm>=4.60.0
 
 # Testing
 pytest>=9.2.0
+bm25s>=0.3.16
 
 # After installing, download spaCy model:
 # python -m spacy download en_core_web_sm
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
