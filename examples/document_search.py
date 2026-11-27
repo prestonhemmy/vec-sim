@@ -67,7 +67,7 @@ class TfidfSearcher:
 
     def search(self, query: str, top_k: int = 3) -> List[Tuple[int, float, str]]:
         if not self._is_fitted:
-            raise RuntimeError("TFIDF searcher must be fitted before searching")
+            raise RuntimeError("TfidfSearcher must be fitted before searching")
 
         processed = self.preprocessor.process_to_string(query)
         embedded = self.embedder.embed(processed)
@@ -87,12 +87,12 @@ class SbertSearcher:
     def fit(self, documents: List[str]) -> Self:
         self.documents = documents
         self.embedded_docs = self.embedder.embed_batch(documents)
-        self._fitted = True
+        self._is_fitted = True
         return self
 
     def search(self, query: str, top_k: int = 3) -> List[Tuple[int, float, str]]:
-        if not self._fitted:
-            raise RuntimeError("SBERT searcher must be fitted before searching")
+        if not self._is_fitted:
+            raise RuntimeError("SbertSearcher must be fitted before searching")
 
         embedded = self.embedder.embed(query)
 
