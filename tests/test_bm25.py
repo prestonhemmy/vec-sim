@@ -1,10 +1,14 @@
 """Tests for BM25Index: hand-computed values on a toy corpus and parity with bm25s."""
 
-import pytest
+import bm25s
 import math
+import numpy as np
+import pytest
 
 from src.retrieval.bm25 import BM25Index
 
+
+# Test Driven Development Tests
 
 CORPUS = [
     ["search", "engine"],                                     # d0
@@ -85,3 +89,26 @@ def test_b_zero_ignores_length():
 def test_saturation(index):
     scores = index.get_scores(["search"])
     assert scores[0] < scores[1] < 3 * scores[0]
+
+# bm25s Conformance Tests
+
+@pytest.mark.parametrize("query", [
+    ["search", "engine"],
+    ["rank", "index"],
+    ["search", "search"],    # repeated term -> only counts once per occurrence (both)
+    ["lexical", "unknown"],  # out-of-vocab term -> both ignore it
+])
+def test_matches_bm25s(index, query):
+    ref = bm25s.BM25(method="lucene", k1=1.2, b=0.75)
+    ref.index(CORPUS, show_progress=False)
+    expected = ref.get_scores(query)
+    actual = index.get_scores(query)
+
+    assert actual == pytest.approx(expected, abs=1e-6)
+    assert np.array_equal(np.argsort(-actual, kind="stable"),
+                          np.argsort(-expected, kind="stable"))
+
+def test_unknown_and_empty_queries(index):
+    assert index.get_scores(["unknown"]).tolist() == [0.0, 0.0, 0.0]
+    assert index.get_scores([]).tolist() == [0.0, 0.0, 0.0]
+    assert index.search(["unknown"]) == []
