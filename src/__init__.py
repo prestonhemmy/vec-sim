@@ -36,6 +36,7 @@ from . import rag
 # Promote most-used symbols
 from .similarity import cosine_similarity
 from .embeddings import SBertEmbedder, TfidfEmbedder
+from .retrieval import BM25Index
 from .preprocessing import TextPreprocessor
 from .processing import batch_embed
 from .vectorstore import FaissStore
@@ -49,6 +50,7 @@ __all__ = [
     # Submodules
     "similarity",
     "embeddings",
+    "retrieval",
     "preprocessing",
     "processing",
     "vectorstore",
@@ -58,6 +60,7 @@ __all__ = [
     "cosine_similarity",
     "SBertEmbedder",
     "TfidfEmbedder",
+    "BM25Index",
     "TextPreprocessor",
     "batch_embed",
     "FaissStore",
